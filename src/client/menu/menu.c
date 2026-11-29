@@ -249,7 +249,7 @@ M_PushMenu(menuframework_s* menu)
 	}
 
 	/* menu was already opened further down the stack */
-	while (alreadyPresent && i <= m_menudepth)
+	while (alreadyPresent && i < m_menudepth)
 	{
 		M_PopMenu(false);
 	}
