@@ -1605,9 +1605,9 @@ CMod_LoadAreaPortals(lump_t *l)
 
 	count = l->filelen / sizeof(*in);
 
-	if (count > MAX_MAP_AREAS)
+	if (count > MAX_MAP_AREAPORTALS)
 	{
-		Com_Error(ERR_DROP, "Map has too many areas");
+		Com_Error(ERR_DROP, "Map has too many area portals");
 	}
 
 	out = map_areaportals;
