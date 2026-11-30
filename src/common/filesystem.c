@@ -1880,7 +1880,7 @@ FS_BuildGameSpecificSearchPath(const char *dir)
 	{
 		if (strstr(fs_handles[i].name, dir) && ((fs_handles[i].file != NULL) || (fs_handles[i].zip != NULL)))
 		{
-			FS_FCloseFile(i);
+			FS_FCloseFile(i + 1);
 		}
 	}
 
