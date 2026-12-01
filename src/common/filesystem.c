@@ -306,10 +306,10 @@ FS_HandleForFile(const char *path, fileHandle_t *f)
 	int i;
 	fsHandle_t *handle;
 
-	handle = fs_handles;
-
-	for (i = 1; i <= MAX_HANDLES; i++, handle++)
+	for (i = 1; i <= MAX_HANDLES; i++)
 	{
+		handle = FS_GetFileByHandle(i);
+
 		if ((handle->file == NULL) && (handle->zip == NULL))
 		{
 			Q_strlcpy(handle->name, path, sizeof(handle->name));
@@ -1853,7 +1853,7 @@ FS_BuildGameSpecificSearchPath(const char *dir)
 	fsRawPath_t *search;
 	fsHandle_t *handle;
 
-	#ifndef DEDICATED_ONLY
+#ifndef DEDICATED_ONLY
 	// Write the config. Otherwise changes made by the
 	// current mod are lost.
 	CL_WriteConfiguration();
