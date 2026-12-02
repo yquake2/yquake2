@@ -60,7 +60,7 @@ SV_SetMaster_f(void)
 			break;
 		}
 
-		if (!NET_StringToAdr(Cmd_Argv(i), &master_adr[i]))
+		if (!NET_StringToAdr(Cmd_Argv(i), &master_adr[slot]))
 		{
 			Com_Printf("Bad address: %s\n", Cmd_Argv(i));
 			continue;
