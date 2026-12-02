@@ -1360,10 +1360,10 @@ CMod_LoadLeafs(lump_t *l)
 		return;
 	}
 
-	/* need to save space for box planes */
-	if (count > MAX_MAP_PLANES)
+	/* Reserve one leaf for the box hull. */
+	if (count >= MAX_MAP_LEAFS)
 	{
-		Com_Error(ERR_DROP, "Map has too many planes");
+		Com_Error(ERR_DROP, "Map has too many leafs");
 	}
 
 	out = map_leafs;
