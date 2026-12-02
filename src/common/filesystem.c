@@ -342,7 +342,6 @@ FS_GetFileByHandle(fileHandle_t f)
 	{
 		f++;
 	}
-	
 	return &fs_handles[f - 1];
 }
 
