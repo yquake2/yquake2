@@ -202,7 +202,7 @@ void
 M_PushMenu(menuframework_s* menu)
 {
 	int i;
-	int alreadyPresent = 0;
+	int npops;
 
 	if (menu == NULL)
 	{
@@ -243,13 +243,11 @@ M_PushMenu(menuframework_s* menu)
 	{
 		if (m_layers[i] == menu)
 		{
-			alreadyPresent = 1;
 			break;
 		}
 	}
 
-	/* menu was already opened further down the stack */
-	while (alreadyPresent && i <= m_menudepth)
+	for (npops = m_menudepth - i; npops > 0; npops--)
 	{
 		M_PopMenu(false);
 	}
