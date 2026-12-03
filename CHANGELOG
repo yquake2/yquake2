@@ -1,3 +1,44 @@
+Quake II 8.70 to 8.80:
+- Check monster movements for allsolid traces. This fixes boss (the
+  Strogg Hornet) in biggun falling into the void and may help with
+  similar problems. (by BjossiAlfreds)
+- Don't print false warnings regarding S_RegisterSexedSound. (by
+  BjossiAlfreds)
+- Implement draw call batching for the OpenGL 3.2 renderers. This
+  yields huge performance gains, especially on slow GPUs.
+- Some of the logic for draw call batching on GL1 was adapted to
+  follow the new GL3 version (by protocultor).
+- Don't print OpenAL and OpenGL extensions at startup. Reduce console
+  output at gamepad initialization. (by protocultor)
+- Hide the most common overflow messages behind `developer`.
+- Always send userinfo to server on (re-)connect. Fixes female and
+  cyborg players turning male after crossing levels in single-player (by
+  BjossiAlfreds)
+- Make sound muting on focus loss optional. When `s_muteonfocusloss` is
+  set to `1` (the default) sounds are muted, otherwise the keep playing.
+- Rework and improve the download filter. Reject hostile paths before
+  filesystem lookup to prevent injections. (by David Carlier)
+- Many robustness improvements and corner case bugfixes for the menu.
+  (by BjossiAlfreds)
+- The 'Ogg shuffle' menu option was renamed to 'OGG playback mode' to
+  better match its meaning.
+- Optionally use system copies of libminizip and zlib. (by Simon
+  McVittie)
+- Brain, Chick, Flipper, Infantry and Parasite now use all available
+  sounds. These sounds where shipped with the game and even precached
+  but not used. (by BjossiAlfreds)
+- Fix menu sounds not playing with the SDL soundbackend when connected
+  to a server. (by BjossiAlfreds)
+- Implement a 'ogg skip' command to skip over the current background
+  music track.
+- Type safety for the savegame system. (by BjossiAlfreds)
+- Fix visual problems with lerping of toggled and short lived lasers.
+  This was introduced in release 8.70 and broke / changed the visual
+  presentation of enemy laser weapons in The Reckoning and several
+  short lived lasers all over the game. (by BjossiAlfreds)
+- A lot of smaller bug fixes, code cleanups and robustness improvements.
+  (by 0lvin, BjossiAlfreds, David Carlier and protocultor)
+
 Quake II 8.60 to 8.70:
 - The default SDL version is now 3.0. SDL 2.0 is still supported as an
   optional build flag. There are no plans to remove SDL 2.0 support in
