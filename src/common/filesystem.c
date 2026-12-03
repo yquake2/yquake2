@@ -306,14 +306,14 @@ FS_HandleForFile(const char *path, fileHandle_t *f)
 	int i;
 	fsHandle_t *handle;
 
-	handle = fs_handles;
-
-	for (i = 0; i < MAX_HANDLES; i++, handle++)
+	for (i = 1; i <= MAX_HANDLES; i++)
 	{
+		handle = FS_GetFileByHandle(i);
+
 		if ((handle->file == NULL) && (handle->zip == NULL))
 		{
 			Q_strlcpy(handle->name, path, sizeof(handle->name));
-			*f = i + 1;
+			*f = i;
 			return handle;
 		}
 	}
@@ -336,11 +336,12 @@ FS_GetFileByHandle(fileHandle_t f)
 		return NULL;
 	}
 
+	// fileHandle_t of zero is invalid but we fall back to the next slot.
+	// Remove this hack?
 	if (f == 0)
 	{
 		f++;
 	}
-
 	return &fs_handles[f - 1];
 }
 
@@ -1849,6 +1850,7 @@ FS_BuildGameSpecificSearchPath(const char *dir)
 	char path[MAX_OSPATH] = {0};
 	int i;
 	fsRawPath_t *search;
+	fsHandle_t *handle;
 
 #ifndef DEDICATED_ONLY
 	// Write the config. Otherwise changes made by the
@@ -1876,9 +1878,12 @@ FS_BuildGameSpecificSearchPath(const char *dir)
 	fs_searchPaths = FS_FreeSearchPaths(fs_searchPaths, fs_baseSearchPaths);
 
 	/* Close open files for game dir. */
-	for (i = 0; i < MAX_HANDLES; i++)
+	for (i = 1; i <= MAX_HANDLES; i++)
 	{
-		if (strstr(fs_handles[i].name, dir) && ((fs_handles[i].file != NULL) || (fs_handles[i].zip != NULL)))
+		handle = FS_GetFileByHandle(i);
+
+		if (strstr(handle->name, dir) &&
+			((handle->file != NULL) || (handle->zip != NULL)))
 		{
 			FS_FCloseFile(i);
 		}
