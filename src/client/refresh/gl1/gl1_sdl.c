@@ -269,13 +269,16 @@ int RI_InitContext(void* win)
 
 #else
 
-	// Check if it's really OpenGL 1.4.
+	// Check if it's really OpenGL 1.4, or 1.3 with automatic mipmap
+	// generation: everything else this renderer takes from 1.4 is optional.
 	const char* glver = (char *)glGetString(GL_VERSION);
+	const char* glext = (char *)glGetString(GL_EXTENSIONS);
 	sscanf(glver, "%d.%d", &gl_config.major_version, &gl_config.minor_version);
 
-	if (gl_config.major_version < 1 || (gl_config.major_version == 1 && gl_config.minor_version < 4))
+	if (gl_config.major_version < 1 || (gl_config.major_version == 1 && gl_config.minor_version < 4 &&
+		!(gl_config.minor_version == 3 && glext && strstr(glext, "GL_SGIS_generate_mipmap"))))
 	{
-		Com_Printf("%s: Got an OpenGL version %d.%d context - need (at least) 1.4!\n", __func__, gl_config.major_version, gl_config.minor_version);
+		Com_Printf("%s: Got an OpenGL version %d.%d context - need (at least) 1.4, or 1.3 with GL_SGIS_generate_mipmap!\n", __func__, gl_config.major_version, gl_config.minor_version);
 
 		return false;
 	}
