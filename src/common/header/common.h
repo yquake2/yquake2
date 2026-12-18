@@ -32,7 +32,7 @@
 #include "shared.h"
 #include "crc.h"
 
-#define YQ2VERSION "8.80"
+#define YQ2VERSION "8.81pre"
 #define BASEDIRNAME "baseq2"
 
 #ifndef YQ2OSTYPE
