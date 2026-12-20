@@ -32,6 +32,41 @@
 #define HANDMADE_MATH_IMPLEMENTATION
 #include "header/HandmadeMath.h"
 
+// On 32 Bit platform malloc() and realloc() may return 8 bit aligned
+// allocations. We need 16 bit alignment for SSE intrinsics.
+#if defined(__i386__)
+#if defined(_WIN32)
+#define DG_DYNARR_MALLOC(elemSize, numElems) \
+	_aligned_malloc((elemSize) * (numElems), 16)
+#define DG_DYNARR_REALLOC(ptr, elemSize, oldNumElems, newCapacity) \
+	_aligned_realloc((ptr), (elemSize) * (newCapacity), 16)
+#define DG_DYNARR_FREE(ptr) _aligned_free(ptr)
+#else
+static void *
+GL3_AlignedRealloc(void *ptr, size_t oldSize, size_t newSize)
+{
+	void *newPtr = aligned_alloc(16, newSize);
+
+	if(newPtr == NULL)
+		return NULL;
+
+	if(ptr != NULL)
+	{
+		memcpy(newPtr, ptr, (oldSize < newSize) ? oldSize : newSize);
+		free(ptr);
+	}
+
+	return newPtr;
+}
+
+#define DG_DYNARR_MALLOC(elemSize, numElems) \
+	aligned_alloc(16, (elemSize) * (numElems))
+#define DG_DYNARR_REALLOC(ptr, elemSize, oldNumElems, newCapacity) \
+	GL3_AlignedRealloc((ptr), (elemSize) * (oldNumElems), (elemSize) * (newCapacity))
+#define DG_DYNARR_FREE(ptr) free(ptr)
+#endif
+#endif
+
 #define DG_DYNARR_IMPLEMENTATION
 #include "header/DG_dynarr.h"
 
