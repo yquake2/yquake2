@@ -1,3 +1,7 @@
+Quake II 8.80 to 8.81:
+- Fix an easy to provoke crash in the OpenGL 3.1 and OpenGL ES 3.0
+  renderers on 32-bit x86 platforms.
+
 Quake II 8.70 to 8.80:
 - Check monster movements for allsolid traces. This fixes boss (the
   Strogg Hornet) in biggun falling into the void and may help with
