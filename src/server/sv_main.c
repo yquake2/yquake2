@@ -388,6 +388,7 @@ void
 SV_Frame(int usec)
 {
 	int opt_sendrate;
+	static int residual_usec;
 
 #ifndef DEDICATED_ONLY
 	time_before_game = time_after_game = 0;
@@ -399,7 +400,11 @@ SV_Frame(int usec)
 		return;
 	}
 
+	/* Carry the sub-millisecond remainder. Truncating it on every call
+	   loses up to 1 ms per wakeup and the server runs slow. */
+	usec += residual_usec;
 	svs.realtime += usec / 1000;
+	residual_usec = usec % 1000;
 
 	/* keep the random time dependent */
 	randk();
