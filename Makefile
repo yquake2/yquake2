@@ -295,12 +295,14 @@ endif
 
 # ----------
 
-# Using the default x87 float math on 32bit x86 causes rounding trouble
+# Using the default x87 float math on 32bit x86 causes rounding trouble.
 # -ffloat-store could work around that, but the better solution is to
-# just enforce SSE - every x86 CPU since Pentium3 supports that
-# and this should even improve the performance on old CPUs
+# just enforce SSE - every x86 CPU since Pentium3 supports that and this
+# should even improve the performance on old CPUs. Also enforce stack
+# realignment as a safeguard against crashes when copying between SSE
+# registers and the stack.
 ifeq ($(YQ2_ARCH), i386)
-override CFLAGS += -msse -mfpmath=sse
+override CFLAGS += -msse -mfpmath=sse -mstackrealign
 endif
 
 # Force SSE math on x86_64. All sane compilers should do this
