@@ -32,8 +32,8 @@
 #define HANDMADE_MATH_IMPLEMENTATION
 #include "header/HandmadeMath.h"
 
-// On 32 Bit platform malloc() and realloc() may return 8 bit aligned
-// allocations. We need 16 bit alignment for SSE intrinsics.
+// On 32 Bit platform malloc() and realloc() may return 8 byte aligned
+// allocations. We need 16 byte alignment for SSE intrinsics.
 #if defined(__i386__)
 #if defined(_WIN32)
 #define DG_DYNARR_MALLOC(elemSize, numElems) \
