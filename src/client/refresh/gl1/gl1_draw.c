@@ -435,10 +435,87 @@ RDraw_FadeScreen(void)
 	glDisable(GL_BLEND);
 }
 
+/*
+ * Upload a raw video frame. Without NPOT textures a frame that is not a
+ * power of two in both directions (cinematics are 320x240) cannot be
+ * uploaded as it is, so it goes into the top-left corner of a padded
+ * texture. Returns the part of the texture that the frame covers.
+ */
+static void
+RDraw_UploadRawRGBA(int cols, int rows, const unsigned *pixels,
+		GLfloat *s0, GLfloat *s1, GLfloat *t0, GLfloat *t1)
+{
+	/* Big enough for a padded 320x240 cinematic. A larger frame gets a
+	 * buffer for this upload only, so nothing outlives the call. */
+	static unsigned padbuf[512 * 256];
+	unsigned *pad = padbuf;
+	int potW = 1, potH = 1;
+	int y;
+
+	*s0 = 0.0f; *s1 = 1.0f;
+	*t0 = 0.0f; *t1 = 1.0f;
+
+	while (potW < cols) { potW <<= 1; }
+	while (potH < rows) { potH <<= 1; }
+
+	if (gl_config.npottextures || (potW == cols && potH == rows))
+	{
+		glTexImage2D(GL_TEXTURE_2D, 0, gl_tex_solid_format,
+				cols, rows, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+		return;
+	}
+
+	if ((size_t)potW * potH > sizeof(padbuf) / sizeof(padbuf[0]))
+	{
+		size_t sz = (size_t)potW * potH * sizeof(*pad);
+
+		pad = (unsigned *)malloc(sz);
+		YQ2_COM_CHECK_OOM(pad, "malloc()", sz)
+		if (pad == NULL)
+		{
+			return;
+		}
+	}
+
+	/* Repeat the last column and row into the padding, so that linear
+	 * filtering at the frame's edges only sees the frame. */
+	for (y = 0; y < rows; y++)
+	{
+		const unsigned *src = pixels + (size_t)y * cols;
+		unsigned *dst = pad + (size_t)y * potW;
+		int x;
+
+		memcpy(dst, src, (size_t)cols * sizeof(*dst));
+		for (x = cols; x < potW; x++)
+		{
+			dst[x] = src[cols - 1];
+		}
+	}
+	for (y = rows; y < potH; y++)
+	{
+		memcpy(pad + (size_t)y * potW, pad + (size_t)(rows - 1) * potW,
+				(size_t)potW * sizeof(*pad));
+	}
+
+	glTexImage2D(GL_TEXTURE_2D, 0, gl_tex_solid_format,
+			potW, potH, 0, GL_RGBA, GL_UNSIGNED_BYTE, pad);
+
+	if (pad != padbuf)
+	{
+		free(pad);
+	}
+
+	*s1 = (GLfloat)cols / potW;
+	*t1 = (GLfloat)rows / potH;
+}
+
 void
 RDraw_StretchRaw(int x, int y, int w, int h, int cols, int rows, const byte *data, int bits)
 {
 	GLfloat tex[8];
+	/* The part of the texture the frame covers: all of it, unless the
+	 * upload had to pad the frame. */
+	GLfloat rs0 = 0.0f, rs1 = 1.0f, rt0 = 0.0f, rt1 = 1.0f;
 	float hscale = 1.0f;
 	int frac, fracstep;
 	int row;
@@ -501,9 +578,8 @@ RDraw_StretchRaw(int x, int y, int w, int h, int cols, int rows, const byte *dat
 		 */
 		if (bits == 32)
 		{
-			glTexImage2D(GL_TEXTURE_2D, 0, gl_tex_solid_format,
-					cols, rows, 0, GL_RGBA, GL_UNSIGNED_BYTE,
-					data);
+			RDraw_UploadRawRGBA(cols, rows, (const unsigned *)data,
+					&rs0, &rs1, &rt0, &rt1);
 		}
 		else if (gl_config.npottextures || rows <= 256)
 		{
@@ -538,9 +614,8 @@ RDraw_StretchRaw(int x, int y, int w, int h, int cols, int rows, const byte *dat
 				}
 			}
 
-			glTexImage2D(GL_TEXTURE_2D, 0, gl_tex_solid_format,
-								cols, rows, 0, GL_RGBA, GL_UNSIGNED_BYTE,
-								img);
+			RDraw_UploadRawRGBA(cols, rows, img,
+					&rs0, &rs1, &rt0, &rt1);
 
 			if (img != image32)
 			{
@@ -616,6 +691,17 @@ RDraw_StretchRaw(int x, int y, int w, int h, int cols, int rows, const byte *dat
 
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_COLOR_INDEX8_EXT, 256, 256,
 				0, GL_COLOR_INDEX, GL_UNSIGNED_BYTE, image8);
+	}
+
+	/* Map tex[] onto the part of the texture the frame covers. */
+	{
+		int ti;
+
+		for (ti = 0; ti < 8; ti += 2)
+		{
+			tex[ti]     = rs0 + tex[ti]     * (rs1 - rs0);
+			tex[ti + 1] = rt0 + tex[ti + 1] * (rt1 - rt0);
+		}
 	}
 
 	// Note: gl_filter_min could be GL_*_MIPMAP_* so we can't use it for min filter here (=> no mipmaps)
