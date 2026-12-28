@@ -815,7 +815,8 @@ P_WorldEffects(void)
 	}
 
 	/* check for head just coming out of water */
-	if ((old_waterlevel == 3) && (waterlevel != 3))
+	if ((old_waterlevel == 3) && (waterlevel != 3) &&
+		(current_player->health > 0))
 	{
 		if (current_player->air_finished < level.time)
 		{

@@ -490,7 +490,7 @@ SV_NewChaseDir(edict_t *actor, edict_t *enemy, float dist)
 	float d[3];
 	float tdir, olddir, turnaround;
 
-	if (!actor || !enemy)
+	if (!actor)
 	{
 		return;
 	}
@@ -498,8 +498,16 @@ SV_NewChaseDir(edict_t *actor, edict_t *enemy, float dist)
 	olddir = anglemod((int)(actor->ideal_yaw / 45) * 45);
 	turnaround = anglemod(olddir - 180);
 
-	deltax = enemy->s.origin[0] - actor->s.origin[0];
-	deltay = enemy->s.origin[1] - actor->s.origin[1];
+	if (enemy)
+	{
+		deltax = enemy->s.origin[0] - actor->s.origin[0];
+		deltay = enemy->s.origin[1] - actor->s.origin[1];
+	}
+	else
+	{
+		deltax = 0;
+		deltay = 0;
+	}
 
 	if (deltax > 10)
 	{
