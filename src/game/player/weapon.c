@@ -281,7 +281,7 @@ Pickup_Weapon(edict_t *ent, edict_t *other)
 		other->client->pers.inventory[index])
 	{
 		if (!(ent->spawnflags & (DROPPED_ITEM | DROPPED_PLAYER_ITEM)) &&
-				(!coop_pickup_weapons->value || (ent->flags & FL_COOP_TAKEN)))
+				(!(coop->value && coop_pickup_weapons->value) || (ent->flags & FL_COOP_TAKEN)))
 		{
 			return false; /* leave the weapon for others to pickup */
 		}
