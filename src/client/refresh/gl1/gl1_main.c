@@ -1550,10 +1550,10 @@ RI_Init(void)
 	sscanf(gl_config.version_string, "%d.%d", &gl_config.major_version, &gl_config.minor_version);
 
 	if ( refresher == rf_opengl14 &&
-		gl_config.major_version == 1 && gl_config.minor_version < 4 )
+		gl_config.major_version == 1 && gl_config.minor_version < 3 )
 	{
 		QGL_Shutdown();
-		Com_Printf("Support for OpenGL 1.4 is not available\n");
+		Com_Printf("Support for OpenGL 1.3 is not available\n");
 
 		return false;
 	}
