@@ -40,6 +40,8 @@
 
 // stdin and stdout handles
 static HANDLE hinput, houtput;
+static DWORD hinput_type = FILE_TYPE_UNKNOWN;
+static int con_alloc = 0;
 
 // Game library handle
 static HINSTANCE game_library;
@@ -85,7 +87,6 @@ Sys_Error(const char *error, ...)
 void
 Sys_Quit(void)
 {
-	const qboolean free_console = (dedicated && dedicated->value);
 	timeEndPeriod(1);
 
 #ifndef DEDICATED_ONLY
@@ -94,9 +95,10 @@ Sys_Quit(void)
 
 	Qcommon_Shutdown();
 
-	if (free_console)
+	if (con_alloc)
 	{
 		FreeConsole();
+		con_alloc = 0;
 	}
 
 	printf( "------------------------------------\n" );
@@ -137,32 +139,100 @@ Sys_Init(void)
 
 	if (dedicated->value)
 	{
-		AllocConsole();
+		if (AllocConsole())
+		{
+			con_alloc = 1;
+		}
 
 		hinput = GetStdHandle(STD_INPUT_HANDLE);
 		houtput = GetStdHandle(STD_OUTPUT_HANDLE);
+
+		hinput_type = GetFileType(hinput);
 	}
 }
 
 /* ================================================================ */
 
-char *
-Sys_ConsoleInput(void)
+static char *
+Sys_PipeInput(void)
 {
-	INPUT_RECORD recs[1024];
-	int ch;
-   	DWORD dummy, numread, numevents;
+    for ( ; ; )
+    {
+		DWORD nbytes, nread;
+		char ch;
 
-	if (!dedicated || !dedicated->value)
-	{
-		return NULL;
-	}
+        if (!PeekNamedPipe(hinput, NULL, 0, NULL, &nbytes, NULL))
+        {
+            if (GetLastError() == ERROR_BROKEN_PIPE)
+            {
+                return NULL;
+            }
 
+            Sys_Error("Error peeking named pipe");
+			break;
+        }
+
+        if (!nbytes)
+        {
+            break;
+        }
+
+        if (!ReadFile(hinput, &ch, 1, &nread, NULL) ||
+			nread != 1)
+        {
+            Sys_Error("Error reading from pipe");
+			break;
+        }
+
+        switch (ch)
+        {
+            case '\r':
+            case '\n':
+                if (console_textlen)
+                {
+                    console_text[console_textlen] = 0;
+                    console_textlen = 0;
+                    return console_text;
+                }
+                break;
+
+            case '\b':
+            case 127: /* ASCII DEL (often sent by Unix-style terminals for Backspace) */
+                if (console_textlen)
+                {
+                    console_textlen--;
+                }
+                break;
+
+            default:
+                if (ch >= ' ')
+                {
+                    if (console_textlen < sizeof(console_text) - 2)
+                    {
+                        console_text[console_textlen] = ch;
+                        console_textlen++;
+                    }
+                }
+                break;
+        }
+    }
+
+    return NULL;
+}
+
+static char *
+Sys_CharInput(void)
+{
 	for ( ; ; )
 	{
+		INPUT_RECORD rec;
+		int ch;
+	   	DWORD dummy, numread, numevents;
+
 		if (!GetNumberOfConsoleInputEvents(hinput, &numevents))
 		{
 			Sys_Error("Error getting # of console events");
+			break;
 		}
 
 		if (numevents <= 0)
@@ -170,21 +240,23 @@ Sys_ConsoleInput(void)
 			break;
 		}
 
-		if (!ReadConsoleInput(hinput, recs, 1, &numread))
+		if (!ReadConsoleInput(hinput, &rec, 1, &numread))
 		{
 			Sys_Error("Error reading console input");
+			break;
 		}
 
 		if (numread != 1)
 		{
 			Sys_Error("Couldn't read console input");
+			break;
 		}
 
-		if (recs[0].EventType == KEY_EVENT)
+		if (rec.EventType == KEY_EVENT)
 		{
-			if (!recs[0].Event.KeyEvent.bKeyDown)
+			if (!rec.Event.KeyEvent.bKeyDown)
 			{
-				ch = recs[0].Event.KeyEvent.uChar.AsciiChar;
+				ch = rec.Event.KeyEvent.uChar.AsciiChar;
 
 				switch (ch)
 				{
@@ -229,6 +301,23 @@ Sys_ConsoleInput(void)
 	}
 
 	return NULL;
+}
+
+char *
+Sys_ConsoleInput(void)
+{
+	if (!dedicated || !dedicated->value)
+	{
+		return NULL;
+	}
+
+	if (hinput_type == FILE_TYPE_PIPE)
+	{
+		return Sys_PipeInput();
+	}
+
+	/* FILE_TYPE_CHAR (console host) */
+	return Sys_CharInput();
 }
 
 void
