@@ -113,9 +113,13 @@ main(int argc, char **argv)
 		}
 	}
 
-	// Need to redirect stdout before anything happens.
 #ifndef DEDICATED_ONLY
+	// Need to redirect stdout before anything happens.
 	Sys_RedirectStdout();
+#else
+	// explicitly disable legacy stdout buffering
+	// prevents trapped output with non-Console Host terminals
+	setvbuf(stdout, NULL, _IONBF, 0);
 #endif
 
 	// Call the initialization code.
