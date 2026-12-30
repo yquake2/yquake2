@@ -41,6 +41,7 @@
 // stdin and stdout handles
 static HANDLE hinput, houtput;
 static DWORD hinput_type = FILE_TYPE_UNKNOWN;
+static int con_alloc = 0;
 
 // Game library handle
 static HINSTANCE game_library;
@@ -86,7 +87,6 @@ Sys_Error(const char *error, ...)
 void
 Sys_Quit(void)
 {
-	const qboolean free_console = (dedicated && dedicated->value);
 	timeEndPeriod(1);
 
 #ifndef DEDICATED_ONLY
@@ -95,9 +95,10 @@ Sys_Quit(void)
 
 	Qcommon_Shutdown();
 
-	if (free_console)
+	if (con_alloc)
 	{
 		FreeConsole();
+		con_alloc = 0;
 	}
 
 	printf( "------------------------------------\n" );
@@ -138,7 +139,10 @@ Sys_Init(void)
 
 	if (dedicated->value)
 	{
-		AllocConsole();
+		if (AllocConsole())
+		{
+			con_alloc = 1;
+		}
 
 		hinput = GetStdHandle(STD_INPUT_HANDLE);
 		houtput = GetStdHandle(STD_OUTPUT_HANDLE);
