@@ -40,6 +40,7 @@
 
 // stdin and stdout handles
 static HANDLE hinput, houtput;
+static DWORD hinput_type = FILE_TYPE_UNKNOWN;
 
 // Game library handle
 static HINSTANCE game_library;
@@ -141,22 +142,86 @@ Sys_Init(void)
 
 		hinput = GetStdHandle(STD_INPUT_HANDLE);
 		houtput = GetStdHandle(STD_OUTPUT_HANDLE);
+
+		hinput_type = GetFileType(hinput);
 	}
 }
 
 /* ================================================================ */
 
-char *
-Sys_ConsoleInput(void)
+static char *
+Sys_PipeInput(void)
+{
+    for ( ; ; )
+    {
+		DWORD nbytes, nread;
+		char ch;
+
+        if (!PeekNamedPipe(hinput, NULL, 0, NULL, &nbytes, NULL))
+        {
+            if (GetLastError() == ERROR_BROKEN_PIPE)
+            {
+                return NULL;
+            }
+
+            Sys_Error("Error peeking named pipe");
+			break;
+        }
+
+        if (!nbytes)
+        {
+            break;
+        }
+
+        if (!ReadFile(hinput, &ch, 1, &nread, NULL) ||
+			nread != 1)
+        {
+            Sys_Error("Error reading from pipe");
+			break;
+        }
+
+        switch (ch)
+        {
+            case '\r':
+            case '\n':
+                if (console_textlen)
+                {
+                    console_text[console_textlen] = 0;
+                    console_textlen = 0;
+                    return console_text;
+                }
+                break;
+
+            case '\b':
+            case 127: /* ASCII DEL (often sent by Unix-style terminals for Backspace) */
+                if (console_textlen)
+                {
+                    console_textlen--;
+                }
+                break;
+
+            default:
+                if (ch >= ' ')
+                {
+                    if (console_textlen < sizeof(console_text) - 2)
+                    {
+                        console_text[console_textlen] = ch;
+                        console_textlen++;
+                    }
+                }
+                break;
+        }
+    }
+
+    return NULL;
+}
+
+static char *
+Sys_CharInput(void)
 {
 	INPUT_RECORD recs[1024];
 	int ch;
    	DWORD dummy, numread, numevents;
-
-	if (!dedicated || !dedicated->value)
-	{
-		return NULL;
-	}
 
 	for ( ; ; )
 	{
@@ -229,6 +294,23 @@ Sys_ConsoleInput(void)
 	}
 
 	return NULL;
+}
+
+char *
+Sys_ConsoleInput(void)
+{
+	if (!dedicated || !dedicated->value)
+	{
+		return NULL;
+	}
+
+	if (hinput_type == FILE_TYPE_PIPE)
+	{
+		return Sys_PipeInput();
+	}
+
+	/* FILE_TYPE_CHAR (console host) */
+	return Sys_CharInput();
 }
 
 void
