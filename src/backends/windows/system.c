@@ -223,15 +223,16 @@ Sys_PipeInput(void)
 static char *
 Sys_CharInput(void)
 {
-	INPUT_RECORD recs[1024];
-	int ch;
-   	DWORD dummy, numread, numevents;
-
 	for ( ; ; )
 	{
+		INPUT_RECORD rec;
+		int ch;
+	   	DWORD dummy, numread, numevents;
+
 		if (!GetNumberOfConsoleInputEvents(hinput, &numevents))
 		{
 			Sys_Error("Error getting # of console events");
+			break;
 		}
 
 		if (numevents <= 0)
@@ -239,21 +240,23 @@ Sys_CharInput(void)
 			break;
 		}
 
-		if (!ReadConsoleInput(hinput, recs, 1, &numread))
+		if (!ReadConsoleInput(hinput, &rec, 1, &numread))
 		{
 			Sys_Error("Error reading console input");
+			break;
 		}
 
 		if (numread != 1)
 		{
 			Sys_Error("Couldn't read console input");
+			break;
 		}
 
-		if (recs[0].EventType == KEY_EVENT)
+		if (rec.EventType == KEY_EVENT)
 		{
-			if (!recs[0].Event.KeyEvent.bKeyDown)
+			if (!rec.Event.KeyEvent.bKeyDown)
 			{
-				ch = recs[0].Event.KeyEvent.uChar.AsciiChar;
+				ch = rec.Event.KeyEvent.uChar.AsciiChar;
 
 				switch (ch)
 				{
