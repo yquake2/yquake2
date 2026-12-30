@@ -1006,6 +1006,7 @@ trace_t
 CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs,
 		int headnode, int brushmask)
 {
+	vec3_t hull_start, hull_end;
 	checkcount++; /* for multi-check avoidance */
 
 #ifndef DEDICATED_ONLY
@@ -1062,6 +1063,9 @@ CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_
 		return trace_trace;
 	}
 
+	VectorCopy(start, hull_start);
+	VectorCopy(end, hull_end);
+
 	/* check for point special case */
 	if ((mins[0] == 0) && (mins[1] == 0) && (mins[2] == 0) &&
 		(maxs[0] == 0) && (maxs[1] == 0) && (maxs[2] == 0))
@@ -1072,14 +1076,32 @@ CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_
 
 	else
 	{
+		int i;
+
 		trace_ispoint = false;
-		trace_extents[0] = -mins[0] > maxs[0] ? -mins[0] : maxs[0];
-		trace_extents[1] = -mins[1] > maxs[1] ? -mins[1] : maxs[1];
-		trace_extents[2] = -mins[2] > maxs[2] ? -mins[2] : maxs[2];
+
+		for (i = 0; i < 3; i++)
+		{
+			/* Origin outside of the box: center it to not visit
+			   most of the tree. Centering other boxes would
+			   change startsolid. */
+			if ((mins[i] > 0) || (maxs[i] < 0))
+			{
+				float ofs = (mins[i] + maxs[i]) * 0.5f;
+
+				trace_extents[i] = maxs[i] - ofs;
+				hull_start[i] += ofs;
+				hull_end[i] += ofs;
+			}
+			else
+			{
+				trace_extents[i] = -mins[i] > maxs[i] ? -mins[i] : maxs[i];
+			}
+		}
 	}
 
 	/* general sweeping through world */
-	CM_RecursiveHullCheck(headnode, 0, 1, start, end);
+	CM_RecursiveHullCheck(headnode, 0, 1, hull_start, hull_end);
 
 	if (trace_trace.fraction == 1)
 	{
