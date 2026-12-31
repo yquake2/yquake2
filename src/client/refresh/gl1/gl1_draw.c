@@ -446,6 +446,13 @@ RDraw_UploadRaw(const unsigned *img, int cols, int rows, GLfloat *s, GLfloat *t)
 	int width = NextPow2(cols);
 	int height = NextPow2(rows);
 
+	if (!width || !height)
+	{
+		*s = 0;
+		*t = 0;
+		return;
+	}
+
 	*s = 1.0f;
 	*t = 1.0f;
 
